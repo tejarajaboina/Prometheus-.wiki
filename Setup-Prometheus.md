@@ -1,4 +1,4 @@
-#Steps to follow to install 
+# Steps to follow to install 
 
 Before downloading __prometheus__ *lets* follow **pre-configuration** _steps_
 
