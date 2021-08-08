@@ -99,3 +99,92 @@ Lets check status of service
 ```
 sudo systemctl status prometheus
 ```
+
+
+## Set Up Alertmanager
+Still in the monitoring server, create the alertmanager system user:
+```
+sudo useradd --no-create-home --shell /bin/false alertmanager
+```
+Create the needed directories:
+```
+sudo mkdir /etc/alertmanager
+```
+Download Alertmanager:
+```
+cd /tmp/
+wget "https://github.com/prometheus/alertmanager/releases/download/v0.16.1/alertmanager-0.16.1.linux-amd64.tar.gz"
+```
+Extract the files:
+```
+tar -xvf alertmanager-0.16.1.linux-amd64.tar.gz
+cd alertmanager-0.16.1.linux-amd64/
+```
+Move the binaries:
+```
+sudo mv alertmanager /usr/local/bin/
+sudo mv amtool /usr/local/bin/
+```
+Set the ownership of the binaries:
+```
+sudo chown -R alertmanager:alertmanager /usr/local/bin/alertmanager
+sudo chown -R alertmanager:alertmanager /usr/local/bin/amtool
+```
+Move the configuration file into the /etc/alertmanager directory:
+```
+sudo mv alertmanager.yml /etc/alertmanager/
+```
+Set the ownership of the /etc/alertmanager directory:
+```
+sudo chown -R alertmanager:alertmanager /etc/alertmanager/
+```
+Create the alertmanager.service file for systemd:
+```
+sudo vim /etc/systemd/system/alertmanager.service
+```
+Add the following to the file:
+```
+[Unit]
+Description=Alertmanager
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=alertmanager
+Group=alertmanager
+Type=simple
+WorkingDirectory=/etc/alertmanager/
+ExecStart=/usr/local/bin/alertmanager \
+    --config.file=/etc/alertmanager/alertmanager.yml
+
+[Install]
+WantedBy=multi-user.target
+```
+Save and exit the file by pressing Escape followed by ```:wq```
+
+Stop Prometheus, change back to your main directory, and then update the Prometheus configuration file to use Alertmanager:
+```
+sudo systemctl stop prometheus
+cd
+sudo vim /etc/prometheus/prometheus.yml
+```
+Un-comment alertmanager, and change alertmanager to localhost (so it will look like the following):
+```
+alerting:
+  alertmanagers:
+    - static_configs:
+      - targets:
+        - localhost:9093
+```
+Save and exit the file by pressing Escape followed by :wq.
+
+Reload systemd, and then start the prometheus and alertmanager services:
+```
+sudo systemctl daemon-reload
+sudo systemctl start prometheus
+sudo systemctl start alertmanager
+```
+Make sure alertmanager starts on boot:
+```
+sudo systemctl enable alertmanager
+```
