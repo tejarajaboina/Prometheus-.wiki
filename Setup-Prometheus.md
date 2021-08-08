@@ -1,4 +1,6 @@
-Before downloading prometheus lets follow few steps
+#Steps to follow to install 
+
+Before downloading __prometheus__ *lets* follow **pre-configuration** _steps_
 
 create a folder for Prometheus
 
