@@ -51,3 +51,71 @@ Now lets navagate to alertmanager yaml
 ```
 sudo vim /etc/alertmanager/alertmanager.yml
 ```
+
+Define the global settings:
+
+global: resolve_timeout: 5m smtp_smarthost: 'localhost:25' smtp_from: 'prometheus'
+
+Set up the backup route:
+
+route: receiver: 'email_backup' group_by: 'alertname' group_wait: 10s group_interval: 10s repeat_interval: 1m
+
+Set up the route for critical alerts:
+
+route: receiver: 'email_backup' group_by: 'alertname' group_wait: 10s group_interval: 10s repeat_interval: 1m routes: - match: severity: 'critical' group_by: 'team' receiver: 'email_pager'
+
+Set up the route for team alerts:
+
+route: receiver: 'email_backup' group_by: 'alertname' group_wait: 10s group_interval: 10s repeat_interval: 1m routes: - match: severity: 'critical' group_by: 'team' receiver: 'email_pager' routes: - match: team: devops receiver: 'email_devops'
+
+Create the receivers:
+
+receivers:
+
+name: 'email_backup' email_configs:
+to: 'alerts@forethoughtapp.io'
+name: 'email_pager' email_configs:
+to: 'oncall@forethoughtapp.io'
+name: 'email_devops' email_configs:
+to: 'devops@forethoughtapp.io'
+
+```
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: 'localhost:25'
+  smtp_from: 'prometheus'
+route:
+  group_by: ['alertname']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 1h
+  receiver: 'email_backup'
+  routes:
+    - match:
+        severity: 'critical'
+        group_by: ['team']
+        receiver: 'email_pager'
+        routes:
+          - match:
+              team: devops
+            receiver: 'email_devops'
+receivers:
+- name: 'email_backup'
+  email_configs:
+    - to: 'alerts@forethoughtapp.io'
+
+- name: 'email_pager'
+    email_configs:
+      - to: 'oncall@forethoughtapp.io'
+
+- name: 'email_devops'
+    email_configs:
+      - to: 'devops@forethoughtapp.io'
+
+inhibit_rules:
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'dev', 'instance']
+```
